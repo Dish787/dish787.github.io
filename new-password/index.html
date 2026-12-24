@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex" />
+    <title>Dishcook – new password</title>
+    <link rel="stylesheet" href="../style.css" />
+  </head>
+  <body>
+    <main>
+      <p class="name">dishcook</p>
+      <h1 id="title">Create a new password</h1>
+      <p id="text">Use at least 8 characters.</p>
+      <form id="form">
+        <input id="password" type="password" autocomplete="new-password" placeholder="New password" aria-label="New password" />
+        <input id="repeated" type="password" autocomplete="new-password" placeholder="Confirm new password" aria-label="Confirm new password" />
+        <p id="error" role="alert"></p>
+        <button id="save" disabled>Save</button>
+      </form>
+    </main>
+    <script>
+      // The same public address and key that the app uses. They give no access by themselves.
+      const SERVER = 'https://yrywzmaalsoxllexhvgr.supabase.co';
+      const PUBLIC_KEY = 'sb_publishable_pllGCPVwvS2l827Z8repTw_wbo_XjVQ';
+      const MIN_LENGTH = 8;
+
+      const get = (id) => document.getElementById(id);
+      // The email link brings a short-lived pass that belongs to one person.
+      const token = new URLSearchParams(location.hash.slice(1)).get('access_token');
+      // It must not stay in the address bar or in the history.
+      history.replaceState(null, '', location.pathname);
+
+      const finish = (title, text) => {
+        get('title').textContent = title;
+        get('text').textContent = text;
+        get('form').hidden = true;
+      };
+      const expired = () =>
+        finish(
+          'This link does not work',
+          'It has expired or was already used. Tap Forgot password? in the app to get a new one.',
+        );
+      const call = (path, options) =>
+        fetch(SERVER + '/auth/v1/' + path, {
+          ...options,
+          headers: {
+            apikey: PUBLIC_KEY,
+            Authorization: 'Bearer ' + token,
+            'Content-Type': 'application/json',
+          },
+        });
+
+      const check = () => {
+        const password = get('password').value;
+        const repeated = get('repeated').value;
+        const isTooShort = password.length < MIN_LENGTH;
+        get('error').textContent =
+          password && isTooShort
+            ? 'Use at least 8 characters.'
+            : password.startsWith(repeated)
+              ? ''
+              : 'The passwords do not match.';
+        get('save').disabled = isTooShort || password !== repeated;
+      };
+
+      if (!token) expired();
+      get('form').addEventListener('input', check);
+      get('form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        get('save').disabled = true;
+        try {
+          const response = await call('user', {
+            method: 'PUT',
+            body: JSON.stringify({ password: get('password').value }),
+          });
+          if (response.status === 401 || response.status === 403) return expired();
+          if (!response.ok) {
+            const problem = await response.json().catch(() => ({}));
+            throw new Error(problem.msg || problem.message || 'The password was not saved.');
+          }
+          // Signs out everywhere, in case somebody else knew the old password.
+          await call('logout?scope=global', { method: 'POST' }).catch(() => {});
+          finish('Your password is changed', 'Go back to the Dishcook app and sign in with it.');
+        } catch (error) {
+          get('error').textContent =
+            error instanceof TypeError ? 'Please check your connection and try again.' : error.message;
+          get('save').disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex" />
+    <title>Dishcook – account confirmed</title>
+    <link rel="stylesheet" href="../style.css" />
+  </head>
+  <body>
+    <main>
+      <p class="name">dishcook</p>
+      <h1 id="title">Your account is confirmed</h1>
+      <p id="text">You can close this page and go back to the Dishcook app.</p>
+    </main>
+    <script>
+      const params = new URLSearchParams(location.hash.slice(1) + '&' + location.search.slice(1));
+      if (params.get('error') || params.get('error_code')) {
+        document.getElementById('title').textContent = 'This link does not work';
+        document.getElementById('text').textContent =
+          'It has expired or was already used. Try to sign in to the app, your account may already be confirmed.';
+      }
+      history.replaceState(null, '', location.pathname);
+    </script>
+  </body>
+</html>
